@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Memories</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#000;
+    overflow:hidden;
+    font-family:Arial,sans-serif;
+}
+
+/* ================= INTRO SCREEN ================= */
+
+.intro{
+    position:fixed;
+    inset:0;
+    z-index:9999;
+    pointer-events:none;
+}
+
+.top-panel,
+.bottom-panel{
+
+    position:absolute;
+
+    width:100%;
+    height:50%;
+
+    background:#000;
+
+    transition:transform 2s ease;
+}
+
+.top-panel{
+    top:0;
+    border-bottom:1px solid #111;
+}
+
+.bottom-panel{
+    bottom:0;
+    border-top:1px solid #111;
+}
+
+/* OPEN EFFECT */
+
+.intro.open .top-panel{
+    transform:translateY(-100%);
+}
+
+.intro.open .bottom-panel{
+    transform:translateY(100%);
+}
+
+/* ================= BUTTON ================= */
+
+.center-button{
+
+    position:fixed;
+
+    top:50%;
+    left:50%;
+
+    transform:translate(-50%,-50%);
+
+    z-index:10000;
+}
+
+.center-button button{
+
+    padding:18px 50px;
+
+    border:none;
+    outline:none;
+
+    border-radius:50px;
+
+    background:#fff;
+    color:#000;
+
+    font-size:18px;
+    letter-spacing:4px;
+    text-transform:uppercase;
+
+    cursor:pointer;
+
+    transition:0.4s;
+}
+
+.center-button button:hover{
+    transform:scale(1.08);
+}
+
+.center-button.hide{
+    opacity:0;
+    pointer-events:none;
+    transition:1s;
+}
+
+/* ================= SLIDESHOW ================= */
+
+.slideshow{
+
+    width:100vw;
+    height:100vh;
+
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+
+    gap:4px;
+    padding:4px;
+}
+
+/* SLIDE */
+
+.slide{
+    position:relative;
+    overflow:hidden;
+    border-radius:10px;
+    background:#111;
+}
+
+/* MEDIA */
+
+.slide img,
+.slide video{
+
+    position:absolute;
+
+    width:100%;
+    height:100%;
+
+    top:0;
+    left:0;
+
+    object-fit:cover;
+
+    opacity:0;
+
+    transition:
+        opacity 1.5s ease,
+        filter 0.5s ease,
+        transform 0.5s ease;
+
+    filter:grayscale(100%);
+}
+
+/* HOVER EFFECT */
+
+/* .slide:hover img,
+.slide:hover video{
+
+    filter:grayscale(0%);
+    transform:scale(1.05);
+} */
+
+/* ACTIVE */
+
+.slide .active{
+    opacity:1;
+    z-index:2;
+}
+
+/* OLD */
+
+.slide .old{
+    opacity:0;
+    z-index:1;
+}
+
+/* MOBILE */
+
+@media(max-width:768px){
+
+    .slideshow{
+
+        grid-template-columns:1fr;
+        grid-template-rows:repeat(5,20vh);
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- ================= INTRO ================= -->
+
+<div class="intro" id="intro">
+
+    <div class="top-panel"></div>
+
+    <div class="bottom-panel"></div>
+
+</div>
+
+<!-- ================= BUTTON ================= -->
+
+<div class="center-button" id="memoryButton">
+
+    <button id="openMemories">
+        Memories
+    </button>
+
+</div>
+
+<!-- ================= SLIDESHOW ================= -->
+
+<div class="slideshow" id="slideshow"></div>
+
+<!-- ================= MUSIC ================= -->
+
+<audio id="bgMusic" loop>
+    <source src="sound/leaves.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+
+/* ================= ELEMENTS ================= */
+
+const slideshow =
+    document.getElementById('slideshow');
+
+const intro =
+    document.getElementById('intro');
+
+const memoryButton =
+    document.getElementById('memoryButton');
+
+const openMemories =
+    document.getElementById('openMemories');
+
+const bgMusic =
+    document.getElementById('bgMusic');
+
+/* ================= FILE ARRAYS ================= */
+
+const imageFiles = [];
+const videoFiles = [];
+
+/* ================= IMAGES ================= */
+
+for(let i = 1; i <= 100; i++){
+    imageFiles.push(`1 (${i}).jpeg`);
+}
+
+for(let i = 101; i <= 150; i++){
+    imageFiles.push(`1 (${i}).png`);
+}
+
+for(let i = 151; i <= 157; i++){
+    imageFiles.push(`1 (${i}).jpg`);
+}
+
+for(let i = 1; i <= 38; i++){
+    imageFiles.push(`mahal (${i}).jpg`);
+}
+
+for(let i = 1; i <= 53; i++){
+    imageFiles.push(`by (${i}).jpg`);
+}
+
+/* ================= VIDEOS ================= */
+
+for(let i = 1; i <= 34; i++){
+    videoFiles.push(`vid (${i}).mp4`);
+}
+
+/* ================= CREATE 5 BOXES ================= */
+
+const slides = [];
+
+for(let i = 0; i < 5; i++){
+
+    const slide = document.createElement('div');
+
+    slide.className = 'slide';
+
+    slideshow.appendChild(slide);
+
+    slides.push(slide);
+}
+
+/* ================= SHUFFLE ================= */
+
+function shuffle(array){
+
+    for(let i = array.length - 1; i > 0; i--){
+
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [array[i], array[j]] =
+        [array[j], array[i]];
+    }
+
+    return array;
+}
+
+/* ================= UNIQUE STORAGE ================= */
+
+let remainingImages =
+    shuffle([...imageFiles]);
+
+let remainingVideos =
+    shuffle([...videoFiles]);
+
+/* ================= GET UNIQUE IMAGE ================= */
+
+function getNextImage(){
+
+    if(remainingImages.length === 0){
+
+        remainingImages =
+            shuffle([...imageFiles]);
+    }
+
+    return remainingImages.pop();
+}
+
+/* ================= GET UNIQUE VIDEO ================= */
+
+function getNextVideo(){
+
+    if(remainingVideos.length === 0){
+
+        remainingVideos =
+            shuffle([...videoFiles]);
+    }
+
+    return remainingVideos.pop();
+}
+
+/* ================= CREATE MEDIA ================= */
+
+function createMedia(file){
+
+    const ext =
+        file.split('.').pop().toLowerCase();
+
+    let media;
+
+    /* VIDEO */
+    if(ext === 'mp4'){
+
+        media = document.createElement('video');
+
+        media.src = `mahal/${file}`;
+
+        media.autoplay = true;
+        media.loop = true;
+        media.muted = true;
+        media.playsInline = true;
+    }
+
+    /* IMAGE */
+    else{
+
+        media = document.createElement('img');
+
+        media.src = `mahal/${file}`;
+
+        media.loading = "lazy";
+        media.decoding = "async";
+    }
+
+    return media;
+}
+
+/* ================= UPDATE SLIDE ================= */
+
+function updateSlide(slide,file){
+
+    const media = createMedia(file);
+
+    media.classList.add('active');
+
+    const current =
+        slide.querySelector('.active');
+
+    if(current){
+
+        current.classList.remove('active');
+
+        current.classList.add('old');
+
+        setTimeout(() => {
+
+            current.remove();
+
+        },1500);
+    }
+
+    slide.appendChild(media);
+
+    requestAnimationFrame(() => {
+
+        media.style.opacity = 1;
+
+    });
+}
+
+/* ================= VIDEO POSITION ================= */
+
+let videoSlideIndex =
+    Math.floor(Math.random() * slides.length);
+
+/* ================= INITIAL LOAD ================= */
+
+slides.forEach((slide,index) => {
+
+    if(index === videoSlideIndex){
+
+        updateSlide(
+            slide,
+            getNextVideo()
+        );
+
+    }else{
+
+        updateSlide(
+            slide,
+            getNextImage()
+        );
+    }
+
+});
+
+/* ================= IMAGE CHANGE ================= */
+/* EVERY 3 SECONDS */
+
+setInterval(() => {
+
+    slides.forEach((slide,index) => {
+
+        /* SKIP VIDEO BOX */
+        if(index === videoSlideIndex) return;
+
+        updateSlide(
+            slide,
+            getNextImage()
+        );
+
+    });
+
+},3000);
+
+/* ================= VIDEO CHANGE ================= */
+/* EVERY 7 SECONDS */
+
+setInterval(() => {
+
+    const oldVideoIndex =
+        videoSlideIndex;
+
+    /* NEW RANDOM POSITION */
+
+    videoSlideIndex =
+        Math.floor(Math.random() * slides.length);
+
+    /* OLD VIDEO BOX -> IMAGE */
+
+    updateSlide(
+        slides[oldVideoIndex],
+        getNextImage()
+    );
+
+    /* NEW VIDEO BOX -> VIDEO */
+
+    updateSlide(
+        slides[videoSlideIndex],
+        getNextVideo()
+    );
+
+},7000);
+
+/* ================= MUSIC ================= */
+
+bgMusic.volume = 0.5;
+
+/* ================= OPEN MEMORIES ================= */
+
+openMemories.addEventListener('click', () => {
+
+    /* OPEN PANELS */
+
+    intro.classList.add('open');
+
+    /* HIDE BUTTON */
+
+    memoryButton.classList.add('hide');
+
+    /* PLAY MUSIC */
+
+    bgMusic.play();
+
+    /* HIDE CURSOR */
+
+    document.body.style.cursor = 'none';
+
+});
+/* ================= FULLSCREEN ================= */
+
+document.addEventListener('keydown', (event) => {
+
+    if(event.key.toLowerCase() === 'f'){
+
+        if(!document.fullscreenElement){
+
+            document.documentElement.requestFullscreen();
+
+        }else{
+
+            document.exitFullscreen();
+
+        }
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>
