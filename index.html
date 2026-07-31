@@ -133,26 +133,24 @@ body{
 /* MEDIA */
 
 .slide img,
-.slide video{
-
-    position:absolute;
-
-    width:100%;
-    height:100%;
-
-    top:0;
-    left:0;
-
-    object-fit:cover;
-
-    opacity:0;
-
+.slide video {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    object-fit: cover;
+    opacity: 0;
+    
+    /* Force GPU acceleration for smooth fade transitions */
+    will-change: opacity;
+    
     transition:
         opacity 1.5s ease,
         filter 0.5s ease,
         transform 0.5s ease;
 
-    filter:grayscale(100%);
+    filter: grayscale(100%);
 }
 
 /* HOVER EFFECT */
@@ -342,71 +340,61 @@ function getNextVideo(){
 }
 
 /* ================= CREATE MEDIA ================= */
+/* ================= CREATE & PRELOAD MEDIA ================= */
 
-function createMedia(file){
+function createMedia(file) {
+    return new Promise((resolve) => {
+        const ext = file.split('.').pop().toLowerCase();
+        let media;
 
-    const ext =
-        file.split('.').pop().toLowerCase();
-
-    let media;
-
-    /* VIDEO */
-    if(ext === 'mp4'){
-
-        media = document.createElement('video');
-
-        media.src = `mahal/${file}`;
-
-        media.autoplay = true;
-        media.loop = true;
-        media.muted = true;
-        media.playsInline = true;
-    }
-
-    /* IMAGE */
-    else{
-
-        media = document.createElement('img');
-
-        media.src = `mahal/${file}`;
-
-        media.loading = "lazy";
-        media.decoding = "async";
-    }
-
-    return media;
+        if (ext === 'mp4') {
+            media = document.createElement('video');
+            media.src = `mahal/${file}`;
+            media.autoplay = true;
+            media.loop = true;
+            media.muted = true;
+            media.playsInline = true;
+            
+            // Wait until enough video data is ready to play
+            media.oncanplaythrough = () => resolve(media);
+            // Fallback error handler in case media path fails
+            media.onerror = () => resolve(media);
+        } else {
+            media = document.createElement('img');
+            media.decoding = "sync"; // Instant synchronous decoding
+            
+            // Wait for full load and decode before displaying
+            media.onload = () => resolve(media);
+            media.onerror = () => resolve(media);
+            
+            media.src = `mahal/${file}`;
+        }
+    });
 }
 
-/* ================= UPDATE SLIDE ================= */
+/* ================= UPDATE SLIDE (NO DELAY) ================= */
 
-function updateSlide(slide,file){
-
-    const media = createMedia(file);
+async function updateSlide(slide, file) {
+    // Preload media in background first
+    const media = await createMedia(file);
 
     media.classList.add('active');
 
-    const current =
-        slide.querySelector('.active');
+    const current = slide.querySelector('.active');
 
-    if(current){
-
+    if (current) {
         current.classList.remove('active');
-
         current.classList.add('old');
 
         setTimeout(() => {
-
             current.remove();
-
-        },1500);
+        }, 1500);
     }
 
     slide.appendChild(media);
 
     requestAnimationFrame(() => {
-
         media.style.opacity = 1;
-
     });
 }
 
